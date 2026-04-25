@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows sRGB 缩限差异验证页</title>
+  <style>
+    :root {
+      --bg0: #071016;
+      --bg1: #0d1117;
+      --panel: rgba(14, 26, 32, 0.86);
+      --panel-strong: rgba(9, 20, 25, 0.94);
+      --line: rgba(164, 209, 216, 0.18);
+      --text: #edf5f3;
+      --muted: #9cb5b3;
+      --good: #5fe090;
+      --warn: #ffd766;
+      --bad: #ff8b7c;
+      --accent: #8ce6df;
+      --shadow: 0 20px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(51, 161, 169, 0.22), transparent 32%),
+        radial-gradient(circle at 85% 15%, rgba(255, 173, 66, 0.12), transparent 28%),
+        linear-gradient(180deg, var(--bg0) 0%, #0b1419 55%, var(--bg1) 100%);
+      color: var(--text);
+      font-family: "Aptos", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    }
+
+    body {
+      padding: 32px 18px 64px;
+    }
+
+    .wrap {
+      width: min(1160px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero,
+    .section {
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+      background: linear-gradient(160deg, rgba(19, 37, 44, 0.94), rgba(8, 17, 22, 0.88));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -5% -30% auto;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(140, 230, 223, 0.18), transparent 62%);
+      pointer-events: none;
+    }
+
+    .section {
+      margin-top: 20px;
+      padding: 22px;
+      background: var(--panel);
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.7rem);
+      line-height: 1.02;
+      max-width: 12ch;
+    }
+
+    .lead,
+    .summary,
+    .card p,
+    .step p,
+    .test-card p,
+    .decision p,
+    .footer {
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .lead {
+      margin: 14px 0 0;
+      max-width: 74ch;
+      font-size: 1rem;
+    }
+
+    .hero-grid,
+    .grid,
+    .steps,
+    .tests,
+    .decision-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero-grid {
+      margin-top: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .pill,
+    .card,
+    .step,
+    .test-card,
+    .decision {
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.02));
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .pill strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .judge {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: stretch;
+    }
+
+    .headline {
+      font-size: clamp(1.2rem, 2vw, 1.8rem);
+      line-height: 1.25;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .meter {
+      padding: 18px;
+      border-radius: 20px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .meter-bar {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 14px 0 10px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 25%;
+      background: linear-gradient(90deg, #ff8b7c, #ffd766, #5fe090, #8ce6df);
+      transition: width 250ms ease;
+    }
+
+    .meter-note {
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.96rem;
+    }
+
+    .grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-top: 16px;
+    }
+
+    .card,
+    .step,
+    .test-card,
+    .decision {
+      padding: 16px;
+    }
+
+    .card h3,
+    .decision h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .value {
+      font-size: 1.2rem;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    .good { color: var(--good); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+
+    .steps,
+    .tests,
+    .decision-grid {
+      margin-top: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .note {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 215, 102, 0.22);
+      background: rgba(255, 215, 102, 0.08);
+      color: #ffe8a9;
+      line-height: 1.7;
+    }
+
+    .test-stage {
+      margin-top: 14px;
+      height: 220px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .stage-p3-max-green {
+      background: rgb(0, 255, 0);
+      background: color(display-p3 0 1 0);
+    }
+
+    .stage-p3-max-cyan {
+      background: rgb(0, 255, 255);
+      background: color(display-p3 0 1 1);
+    }
+
+    .stage-p3-max-yellow {
+      background: rgb(255, 255, 0);
+      background: color(display-p3 1 1 0);
+    }
+
+    .stage-srgb-control-green {
+      background: rgb(0, 255, 0);
+    }
+
+    .stage-srgb-control-cyan {
+      background: rgb(0, 255, 255);
+    }
+
+    .stage-srgb-control-yellow {
+      background: rgb(255, 255, 0);
+    }
+
+    .mask {
+      position: absolute;
+      inset: 24%;
+      border-radius: 28px;
+    }
+
+    .mask-circle {
+      position: absolute;
+      width: 144px;
+      height: 144px;
+      inset: 50% auto auto 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+    }
+
+    .mask-srgb-max-green {
+      background: rgb(0, 255, 0);
+    }
+
+    .mask-srgb-max-cyan {
+      background: rgb(0, 255, 255);
+    }
+
+    .mask-srgb-max-yellow {
+      background: rgb(255, 255, 0);
+    }
+
+    .mask-srgb-green-soft {
+      background: rgb(0, 224, 0);
+    }
+
+    .mask-srgb-cyan-soft {
+      background: rgb(0, 224, 224);
+    }
+
+    .mask-srgb-yellow-soft {
+      background: rgb(224, 224, 0);
+    }
+
+    .caption {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .assessment {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 20px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .assessment-row + .assessment-row {
+      margin-top: 16px;
+    }
+
+    .assessment-label {
+      font-size: 0.96rem;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .choice {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 180ms ease, background 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+
+    .choice:hover {
+      transform: translateY(-1px);
+      border-color: rgba(140, 230, 223, 0.36);
+    }
+
+    .choice.active {
+      color: var(--text);
+      background: rgba(140, 230, 223, 0.12);
+      border-color: rgba(140, 230, 223, 0.48);
+    }
+
+    .diagnosis {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .diagnosis-title {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .diagnosis-text {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .mono {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 0.92rem;
+    }
+
+    .footer {
+      margin-top: 18px;
+    }
+
+    .footer code {
+      color: var(--accent);
+    }
+
+    @media (max-width: 860px) {
+      .judge {
+        grid-template-columns: 1fr;
+      }
+
+      .test-stage {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Windows sRGB 缩限差异验证页</h1>
+      <p class="lead">
+        这版页面改成“端点差异图”思路。核心目标不是泛泛检测广色域，而是验证你的显示器切到
+        <span class="mono">sRGB</span> 模式后，是否只把 <span class="mono">P3</span> 超出
+        <span class="mono">sRGB</span> 的部分正确收回来，同时没有把原本就是 <span class="mono">sRGB</span>
+        的内容也一起错误压小。
+      </p>
+      <div class="hero-grid">
+        <div class="pill"><strong>平台</strong><span id="platform">检测中</span></div>
+        <div class="pill"><strong>浏览器</strong><span id="browser">检测中</span></div>
+        <div class="pill"><strong>屏幕像素</strong><span id="screen">检测中</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="judge">
+        <div>
+          <div class="headline" id="headline">正在评估这页是否适合做差异验证</div>
+          <div class="summary" id="summary">
+            页面会综合浏览器公开的 <span class="mono">color-gamut</span>、CSS P3 颜色和 canvas 颜色空间能力，
+            判断当前浏览器路径能不能让这些 P3 端点图真正产生差异。
+          </div>
+        </div>
+        <div class="meter">
+          <div class="value" id="level">检测中</div>
+          <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+          <div class="meter-note" id="meter-note">
+            如果浏览器不暴露 P3，这页就很难区分“显示器正确缩限”与“网页本来就只在 sRGB”。
+          </div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>色域上报</h3>
+          <div class="value" id="gamut-result">检测中</div>
+        </div>
+        <div class="card">
+          <h3>HDR / Dynamic Range</h3>
+          <div class="value" id="hdr-result">检测中</div>
+        </div>
+        <div class="card">
+          <h3>CSS Display-P3</h3>
+          <div class="value" id="css-p3-result">检测中</div>
+        </div>
+        <div class="card">
+          <h3>Canvas Color Space</h3>
+          <div class="value" id="canvas-result">检测中</div>
+        </div>
+        <div class="card">
+          <h3>颜色深度</h3>
+          <div class="value" id="depth-result">检测中</div>
+        </div>
+        <div class="card">
+          <h3>是否适合做差异验证</h3>
+          <div class="value" id="verdict-result">检测中</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>测试步骤</h2>
+      <div class="steps">
+        <div class="step">
+          <strong>1. 先用原生 / 广色域模式看</strong>
+          <p>先不要开显示器 OSD 里的 <span class="mono">sRGB</span> 限制。此时如果浏览器支持 P3，你应该能从下面这些 P3 端点图里看出形状。</p>
+        </div>
+        <div class="step">
+          <strong>2. 再切到显示器 sRGB 模式刷新</strong>
+          <p>如果显示器的 <span class="mono">sRGB</span> 缩限做得正常，这些 P3 端点图里的差异应该缩小甚至消失，因为 P3 超出的那部分被收回来了。</p>
+        </div>
+        <div class="step">
+          <strong>3. 继续看 sRGB 参考图</strong>
+          <p>参考图里的前景和背景都在 <span class="mono">sRGB</span> 内。正常情况下，切到显示器 <span class="mono">sRGB</span> 模式后它仍然应该清楚，不该也一起变得发灰发闷。</p>
+        </div>
+      </div>
+      <div class="note">
+        截图不能用于判断这个问题。你需要在同一台显示器上直接看，并尽量保持同样的亮度、色温、对比度和浏览器缩放比例。这版已经去掉阴影、文字、渐变和纹理提示，尽量只保留色域差异。
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>纯色端点测试</h2>
+      <div class="tests">
+        <div class="test-card">
+          <strong>Max Green: P3 背景 / sRGB 方块</strong>
+          <p>前景和背景都顶着各自绿色上限，没有阴影和文字。广色域模式下方块应更容易看见；切到显示器 <span class="mono">sRGB</span> 模式后，若缩限正确，它应接近消失。</p>
+          <div class="test-stage stage-p3-max-green">
+            <div class="mask mask-srgb-max-green"></div>
+          </div>
+          <div class="caption">背景：<span class="mono">color(display-p3 0 1 0)</span>，前景：<span class="mono">rgb(0 255 0)</span>。</div>
+        </div>
+
+        <div class="test-card">
+          <strong>Max Cyan: P3 背景 / sRGB 圆形</strong>
+          <p>这组用青色端点再测一次，避免单一绿色样本失真。逻辑相同：广色域模式下可见，正确的显示器 <span class="mono">sRGB</span> 模式下应明显弱化。</p>
+          <div class="test-stage stage-p3-max-cyan">
+            <div class="mask-circle mask-srgb-max-cyan"></div>
+          </div>
+          <div class="caption">背景：<span class="mono">color(display-p3 0 1 1)</span>，前景：<span class="mono">rgb(0 255 255)</span>。</div>
+        </div>
+
+        <div class="test-card">
+          <strong>Max Yellow: P3 背景 / sRGB 方块</strong>
+          <p>黄色样本用于交叉确认。如果三组在广色域模式都可见、切到显示器 <span class="mono">sRGB</span> 后都同步消失，结论会更可靠。</p>
+          <div class="test-stage stage-p3-max-yellow">
+            <div class="mask mask-srgb-max-yellow"></div>
+          </div>
+          <div class="caption">背景：<span class="mono">color(display-p3 1 1 0)</span>，前景：<span class="mono">rgb(255 255 0)</span>。</div>
+        </div>
+
+        <div class="test-card">
+          <strong>sRGB 参考图 1</strong>
+          <p>这一组前景和背景都在 sRGB 里，没有任何 P3 成分。切到显示器 <span class="mono">sRGB</span> 模式后，它不该整体变得异常发闷。</p>
+          <div class="test-stage stage-srgb-control-green">
+            <div class="mask mask-srgb-green-soft"></div>
+          </div>
+          <div class="caption">背景：<span class="mono">rgb(0 255 0)</span>，前景：<span class="mono">rgb(0 224 0)</span>。</div>
+        </div>
+
+        <div class="test-card">
+          <strong>sRGB 参考图 2</strong>
+          <p>第二个 sRGB 参考图用于排除单一色相误判。如果 sRGB 参考图也一起明显失去正常差异，更像是模式整体把 sRGB 压坏了。</p>
+          <div class="test-stage stage-srgb-control-cyan">
+            <div class="mask-circle mask-srgb-cyan-soft"></div>
+          </div>
+          <div class="caption">背景：<span class="mono">rgb(0 255 255)</span>，前景：<span class="mono">rgb(0 224 224)</span>。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>手动判读</h2>
+      <div class="assessment">
+        <div class="assessment-row">
+          <div class="assessment-label">广色域模式下，那三组 P3 端点测试是否大多可见？</div>
+          <div class="choice-row" data-question="wide_visible">
+            <button class="choice" data-value="yes" type="button">明显可见</button>
+            <button class="choice" data-value="no" type="button">看不出来</button>
+            <button class="choice" data-value="maybe" type="button">不确定</button>
+          </div>
+        </div>
+
+        <div class="assessment-row">
+          <div class="assessment-label">切到显示器 sRGB 模式后，那三组 P3 端点测试是否大多消失？</div>
+          <div class="choice-row" data-question="srgb_disappears">
+            <button class="choice" data-value="yes" type="button">基本消失</button>
+            <button class="choice" data-value="no" type="button">仍然明显</button>
+            <button class="choice" data-value="maybe" type="button">不确定</button>
+          </div>
+        </div>
+
+        <div class="assessment-row">
+          <div class="assessment-label">切到显示器 sRGB 模式后，sRGB 参考图是否仍然自然清楚？</div>
+          <div class="choice-row" data-question="srgb_reference_ok">
+            <button class="choice" data-value="yes" type="button">仍然正常</button>
+            <button class="choice" data-value="no" type="button">也变闷了</button>
+            <button class="choice" data-value="maybe" type="button">不确定</button>
+          </div>
+        </div>
+
+        <div class="diagnosis">
+          <div class="diagnosis-title" id="diagnosis-title">等待你选择结果</div>
+          <p class="diagnosis-text" id="diagnosis-text">
+            先在广色域模式看一遍，再切到显示器 sRGB 模式刷新，把上面三项点出来，这里会给出一个偏保守的解释。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>判读规则</h2>
+      <div class="decision-grid">
+        <div class="decision">
+          <h3>正确缩限</h3>
+          <p>广色域模式下，P3 端点测试可见；切到显示器 <span class="mono">sRGB</span> 模式后它们明显弱化或消失；同时 sRGB 参考图仍然自然。这最符合“只收回 P3 超出部分，没有把 sRGB 一起压坏”。</p>
+        </div>
+        <div class="decision">
+          <h3>没缩回来或链路不对</h3>
+          <p>切到显示器 <span class="mono">sRGB</span> 模式后，P3 端点测试仍然很明显。那更像是显示器并没有把这部分差异真正收回，或浏览器/系统链路没有按你预期工作。</p>
+        </div>
+        <div class="decision">
+          <h3>过缩限 / 模式做坏</h3>
+          <p>P3 端点测试确实消失了，但 sRGB 参考图也明显变 dull。这说明不只是“P3 被收回”，而更像连原本在 sRGB 里的内容也被一起压坏了。</p>
+        </div>
+      </div>
+      <ul class="list">
+        <li>如果 `色域上报` 至少到 `P3`，这页的判别力通常会明显更强。</li>
+        <li>如果广色域模式下连这些 P3 端点图都看不出来，这页对你当前浏览器路径就参考性有限。</li>
+        <li>这版已经去掉了内部阴影、文字、渐变和条纹，把可见性尽量压缩到“P3 端点和 sRGB 端点是否仍有差异”。</li>
+        <li>网页做的是结果验证，不是直接读取显示器 OSD 内部 gamut clamp 算法，所以它擅长发现“现象”，不擅长证明“底层一定怎么实现”。</li>
+      </ul>
+      <p class="footer">
+        如果你后面还要更硬一点的系统级验证，我可以继续给你做一个 <code>Windows .exe</code>，
+        再去读 ICC/WCS/HDR 状态，把系统信息和这个视觉测试合在一起。
+      </p>
+    </section>
+  </div>
+
+  <script>
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function setText(id, text, className) {
+      const node = byId(id);
+      node.textContent = text;
+      node.className = "value" + (className ? " " + className : "");
+    }
+
+    function match(query) {
+      try {
+        return window.matchMedia(query).matches;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function detectBrowser() {
+      const ua = navigator.userAgent;
+      if (/Edg\//.test(ua)) return "Microsoft Edge";
+      if (/Chrome\//.test(ua) && !/Edg\//.test(ua)) return "Google Chrome";
+      if (/Firefox\//.test(ua)) return "Mozilla Firefox";
+      if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return "Safari";
+      return "未知浏览器";
+    }
+
+    function detectCanvasP3() {
+      try {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { colorSpace: "display-p3" });
+        return Boolean(ctx);
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function runDetection() {
+      const browser = detectBrowser();
+      const platform = navigator.userAgentData && navigator.userAgentData.platform
+        ? navigator.userAgentData.platform
+        : (navigator.platform || "未知平台");
+      const screenLabel = window.screen.width + " x " + window.screen.height;
+      const depthLabel = (window.screen.colorDepth || "?") + " bit / pixelDepth " + (window.screen.pixelDepth || "?");
+
+      const gamutRec2020 = match("(color-gamut: rec2020)");
+      const gamutP3 = match("(color-gamut: p3)");
+      const gamutSRGB = match("(color-gamut: srgb)");
+      const hdrHigh = match("(dynamic-range: high)");
+      const videoHdrHigh = match("(video-dynamic-range: high)");
+      const cssP3 = Boolean(window.CSS && CSS.supports("color", "color(display-p3 1 0 0)"));
+      const canvasP3 = detectCanvasP3();
+
+      let gamutText = "未公开";
+      let gamutClass = "bad";
+      if (gamutRec2020) {
+        gamutText = "Rec.2020";
+        gamutClass = "good";
+      } else if (gamutP3) {
+        gamutText = "P3";
+        gamutClass = "good";
+      } else if (gamutSRGB) {
+        gamutText = "sRGB";
+        gamutClass = "warn";
+      }
+
+      let hdrText = "标准动态范围";
+      let hdrClass = "warn";
+      if (hdrHigh || videoHdrHigh) {
+        hdrText = "检测到 HDR / High Dynamic Range";
+        hdrClass = "good";
+      }
+
+      let verdict = "不太适合";
+      let verdictClass = "warn";
+      let headline = "当前页面没有拿到足够的 P3 证据";
+      let summary = "这通常意味着网页侧只看到了 sRGB 或未公开能力。你仍然可能有 Windows 色彩管理，但这页对“P3 差异是否被正确收回”的判别力会比较弱。";
+      let level = "级别 1 / 参考性有限";
+      let meter = 25;
+      let meterNote = "如果浏览器没有公开 P3 能力，你很难靠网页区分“显示器正确缩限”与“网页本来就在 sRGB”。";
+
+      if (gamutP3 || gamutRec2020 || cssP3 || canvasP3) {
+        verdict = "适合";
+        verdictClass = "good";
+        headline = "这页具备做端点差异验证的前提";
+        summary = "网页检测到了至少一种 P3 / 更高色域相关能力。你现在可以用“广色域时应可见、切到显示器 sRGB 时应消失、sRGB 参考图应保持正常”的逻辑来判断。";
+        level = "级别 2 / 可做差异验证";
+        meter = 72;
+        meterNote = "这里测到的是网页显示路径对 P3 与 sRGB 有区分能力，不是对整个 Windows 所有应用的完整证明。";
+      }
+
+      if (hdrHigh || videoHdrHigh) {
+        verdict = "适合，且带 HDR";
+        verdictClass = "good";
+        headline = "这页适合做差异验证，且当前链路还报告了 HDR";
+        summary = "除了广色域相关能力，这个页面还看到了 HDR 信号。HDR 不直接决定 sRGB 模式对不对，但说明当前显示链路里至少有一部分高级显示特性已启用。";
+        level = "级别 3 / 可做差异验证 + HDR";
+        meter = 92;
+        meterNote = "HDR 的实际效果仍受 Windows HDR 开关、显卡驱动、浏览器实现和显示器模式影响。";
+      }
+
+      byId("platform").textContent = platform;
+      byId("browser").textContent = browser;
+      byId("screen").textContent = screenLabel;
+      byId("headline").textContent = headline;
+      byId("summary").textContent = summary;
+      byId("level").textContent = level;
+      byId("meter-fill").style.width = meter + "%";
+      byId("meter-note").textContent = meterNote;
+
+      setText("gamut-result", gamutText, gamutClass);
+      setText("hdr-result", hdrText, hdrClass);
+      setText("css-p3-result", cssP3 ? "支持" : "不支持", cssP3 ? "good" : "warn");
+      setText("canvas-result", canvasP3 ? "可请求 Display-P3" : "未检测到", canvasP3 ? "good" : "warn");
+      setText("depth-result", depthLabel, "warn");
+      setText("verdict-result", verdict, verdictClass);
+    }
+
+    function initAssessment() {
+      const answers = {
+        wide_visible: null,
+        srgb_disappears: null,
+        srgb_reference_ok: null
+      };
+
+      function renderDiagnosis() {
+        const title = byId("diagnosis-title");
+        const text = byId("diagnosis-text");
+
+        if (!answers.wide_visible || !answers.srgb_disappears || !answers.srgb_reference_ok) {
+          title.textContent = "等待你选择结果";
+          text.textContent = "先在广色域模式看一遍，再切到显示器 sRGB 模式刷新，把上面三项点出来，这里会给出一个偏保守的解释。";
+          return;
+        }
+
+        if (answers.wide_visible === "yes" && answers.srgb_disappears === "yes" && answers.srgb_reference_ok === "yes") {
+          title.textContent = "判断：更像是正确缩限";
+          text.textContent = "这最符合你的目标状态：广色域模式能看出 P3 差异，切到显示器 sRGB 模式后这部分差异被收回，同时原本在 sRGB 里的参考图仍然保持正常。";
+          return;
+        }
+
+        if (answers.wide_visible === "yes" && answers.srgb_disappears === "no") {
+          title.textContent = "判断：P3 没有被完全收回";
+          text.textContent = "切到显示器 sRGB 模式后，P3 端点图仍然明显，这更像是显示器没有把超出 sRGB 的部分真正压回去，或者浏览器 / 系统链路和你的预期不一致。";
+          return;
+        }
+
+        if (answers.wide_visible === "yes" && answers.srgb_disappears === "yes" && answers.srgb_reference_ok === "no") {
+          title.textContent = "判断：更像过缩限或模式做坏";
+          text.textContent = "P3 差异是收回去了，但 sRGB 参考图也一起变差，这说明不只是把超出 sRGB 的部分收回，而像是把原本就在 sRGB 内的内容也压坏了。";
+          return;
+        }
+
+        if (answers.wide_visible === "no") {
+          title.textContent = "判断：当前环境下这页参考性有限";
+          text.textContent = "广色域模式下都看不出这些 P3 端点图，通常说明当前浏览器没有把 P3 差异可靠地显示出来，或者整个显示路径已经被锁在 sRGB。";
+          return;
+        }
+
+        title.textContent = "判断：结果不够稳定";
+        text.textContent = "当前选择没有形成一个强结论。你可以换一个支持 P3 更好的浏览器，或在保持同样亮度/色温的前提下再看一次。";
+      }
+
+      document.querySelectorAll(".choice-row").forEach(function (row) {
+        row.addEventListener("click", function (event) {
+          const button = event.target.closest(".choice");
+          if (!button) {
+            return;
+          }
+
+          row.querySelectorAll(".choice").forEach(function (item) {
+            item.classList.remove("active");
+          });
+          button.classList.add("active");
+
+          answers[row.dataset.question] = button.dataset.value;
+          renderDiagnosis();
+        });
+      });
+
+      renderDiagnosis();
+    }
+
+    runDetection();
+    initAssessment();
+  </script>
+</body>
+</html>

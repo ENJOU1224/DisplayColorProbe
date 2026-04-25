@@ -1,0 +1,9 @@
+bin/
+obj/
+
+.codex
+.codex/
+.serena/
+
+.DS_Store
+Thumbs.db
