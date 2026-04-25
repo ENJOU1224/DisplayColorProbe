@@ -4,6 +4,7 @@ obj/
 .codex
 .codex/
 .serena/
+DisplayP3.icc
 
 .DS_Store
 Thumbs.db

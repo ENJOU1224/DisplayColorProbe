@@ -15,6 +15,7 @@
 
 ## 文件
 
+- `Makefile`
 - `ColorClampProbe.csproj`
 - `Program.cs`
 
@@ -50,13 +51,22 @@ DCI-P3.icc
 DCI-P3.icm
 ```
 
-如果找不到 `Display-P3` 对应 ICC，程序会明确显示“严格版不可用”的状态，而不会再假装结果仍然可信。切到 `sRGB` 时不需要额外源 ICC。
+仓库不跟踪 `DisplayP3.icc`。
+如果你把本地 `DisplayP3.icc` 放在项目目录，`build/publish` 时会自动复制到输出目录。
+如果找不到 `Display-P3` 对应 ICC，程序会明确显示“严格版不可用”的状态，而不会再假装结果仍然可信。
 
 ## 在 Windows 上编译
 
 前提：
 
 - 安装 .NET 8 SDK
+
+如果你在类 Unix 环境里构建，也可以直接用：
+
+```bash
+make build
+make publish
+```
 
 在本目录执行：
 
@@ -75,6 +85,11 @@ bin\Release\net8.0-windows\win-x64\publish\
 ```powershell
 dotnet build -c Release
 ```
+
+## 仓库内容
+
+- 仓库现在只保留这个 Windows 程序本体及说明，不再包含旧的网页验证页、脚本和生成图片。
+- 本地放置的 `DisplayP3.icc` 不纳入 Git；程序仍支持从项目目录、输出目录或系统 color 目录加载同名文件。
 
 ## 使用
 
