@@ -282,7 +282,6 @@ internal static class NativeApp
             FillRect(hdc, ref rect, background.Handle);
 
             DrawHeader(hdc, rect, state);
-            DrawDiagnostics(hdc, rect, state);
             DrawPanels(hdc, rect, state);
         }
         finally
@@ -296,7 +295,7 @@ internal static class NativeApp
         var scale = GetLayoutScale(clientRect);
         var headerMargin = ScaleValue(20, scale);
         var headerTop = headerMargin;
-        var headerHeight = ScaleValue(228, scale);
+        var headerHeight = ScaleValue(172, scale);
         var headerRight = Math.Max(clientRect.left + ScaleValue(120, scale), clientRect.right - headerMargin);
         var headerRect = new RECT
         {
@@ -323,71 +322,20 @@ internal static class NativeApp
         var title = state.Mode == ViewMode.WideGamut
             ? "Display-P3 缩限观察"
             : "sRGB 参考观察";
-        var hint = "1/2/Space 切图   F/F11 全屏   自动刷新 0.5s";
-        var description = "宽色域图按 Display-P3 -> 当前显示配置 -> 设备RGB 转换；切到显示器 sRGB 模式后，应更接近参考图。";
-        var source = "源: " + state.CurrentSourceProfilePath;
-        var profile = "显示配置: " + state.CurrentDisplayProfileDescription;
-        var status = "状态: " + state.CurrentPipelineStatus;
+        var hint = "Space 切图   F/F11 全屏   自动刷新 0.5s";
+        var description = "宽色域图切到显示器 sRGB 模式后，应更接近参考图。";
+        var source = "源: " + ShortLabel(state.CurrentSourceProfilePath);
+        var profile = $"显示设置: {ShortLabel(state.CurrentWindowsDefaultDisplayProfilePath)}   DC: {ShortLabel(state.CurrentDeviceContextProfilePath)}";
+        var status = ShortStatus(state);
 
         var textLeft = ScaleValue(36, scale);
         var textRight = Math.Max(clientRect.left + ScaleValue(120, scale), clientRect.right - ScaleValue(40, scale));
         DrawTextLine(hdc, badgeText, ScaleValue(14, scale), new RECT { left = badgeRect.left + ScaleValue(12, scale), top = badgeRect.top + ScaleValue(4, scale), right = badgeRect.right - ScaleValue(10, scale), bottom = badgeRect.bottom - ScaleValue(4, scale) }, Color.FromArgb(16, 20, 23), true);
         DrawTextLine(hdc, title, ScaleValue(34, scale), new RECT { left = textLeft, top = ScaleValue(60, scale), right = textRight, bottom = ScaleValue(94, scale) }, Color.FromArgb(237, 245, 243), true);
-        DrawTextLine(hdc, description, ScaleValue(18, scale), new RECT { left = textLeft, top = ScaleValue(108, scale), right = textRight, bottom = ScaleValue(132, scale) }, Color.FromArgb(156, 181, 179), false);
-        DrawTextLine(hdc, hint, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(144, scale), right = textRight, bottom = ScaleValue(164, scale) }, Color.FromArgb(255, 215, 102), false);
-        DrawTextLine(hdc, source, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(174, scale), right = textRight, bottom = ScaleValue(194, scale) }, Color.FromArgb(140, 230, 223), false);
-        DrawTextLine(hdc, profile, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(200, scale), right = textRight, bottom = ScaleValue(220, scale) }, Color.FromArgb(140, 230, 223), false);
-        DrawTextLine(hdc, status, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(226, scale), right = textRight, bottom = ScaleValue(246, scale) }, Color.FromArgb(255, 193, 125), false);
-    }
-
-    private static void DrawDiagnostics(IntPtr hdc, RECT clientRect, AppState state)
-    {
-        var scale = GetLayoutScale(clientRect);
-        var outerMargin = ScaleValue(40, scale);
-        var top = GetDiagnosticsTop(clientRect, scale);
-        var cardGap = ScaleValue(18, scale);
-        var minCardWidth = ScaleValue(220, scale);
-        var cardHeight = ScaleValue(136, scale);
-        var titles = new[] { "源", "链路", "状态" };
-        var bodies = new[]
-        {
-            $"{state.CurrentSourceLabel}\n{state.CurrentSourceProfilePath}",
-            $"{state.CurrentDisplayModeLabel}\n设备: {state.CurrentMonitorDeviceName}\n显示设置: {state.CurrentWindowsDefaultDisplayProfilePath}\nWCS设备名: {state.CurrentWcsDeviceProfilePath}\nDC: {state.CurrentDeviceContextProfilePath}",
-            $"{state.CurrentIntentLabel}\n{state.CurrentPipelineStatus}",
-        };
-        var bodyColors = new[]
-        {
-            Color.FromArgb(140, 230, 223),
-            Color.FromArgb(140, 230, 223),
-            Color.FromArgb(255, 193, 125),
-        };
-
-        var availableWidth = Math.Max(1, clientRect.right - clientRect.left - outerMargin * 2);
-        var maxColumns = Math.Min(titles.Length, Math.Max(1, (availableWidth + cardGap) / (minCardWidth + cardGap)));
-        var columns = Math.Clamp(maxColumns, 1, titles.Length);
-        var rows = (int)Math.Ceiling(titles.Length / (double)columns);
-        var totalHorizontalGap = cardGap * (columns - 1);
-        var cardWidth = Math.Max(1, (availableWidth - totalHorizontalGap) / columns);
-
-        using var cardBrush = new BrushScope(CreateSolidBrush(ToColorRef(Color.FromArgb(16, 26, 31))));
-        for (var i = 0; i < titles.Length; i++)
-        {
-            var row = i / columns;
-            var column = i % columns;
-            var left = outerMargin + column * (cardWidth + cardGap);
-            var cardTop = top + row * (cardHeight + cardGap);
-            var rect = new RECT
-            {
-                left = left,
-                top = cardTop,
-                right = left + cardWidth,
-                bottom = cardTop + cardHeight
-            };
-
-            RoundRectFill(hdc, rect, ScaleValue(20, scale), cardBrush.Handle);
-            DrawTextBlock(hdc, titles[i], ScaleValue(18, scale), new RECT { left = rect.left + ScaleValue(18, scale), top = rect.top + ScaleValue(14, scale), right = rect.right - ScaleValue(18, scale), bottom = rect.top + ScaleValue(36, scale) }, Color.FromArgb(237, 245, 243), true);
-            DrawTextBlock(hdc, bodies[i], ScaleValue(16, scale), new RECT { left = rect.left + ScaleValue(18, scale), top = rect.top + ScaleValue(42, scale), right = rect.right - ScaleValue(18, scale), bottom = rect.bottom - ScaleValue(14, scale) }, bodyColors[i], false);
-        }
+        DrawTextLine(hdc, description, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(104, scale), right = textRight, bottom = ScaleValue(126, scale) }, Color.FromArgb(156, 181, 179), false);
+        DrawTextLine(hdc, hint, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(132, scale), right = textRight, bottom = ScaleValue(150, scale) }, Color.FromArgb(255, 215, 102), false);
+        DrawTextLine(hdc, profile, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(156, scale), right = textRight, bottom = ScaleValue(174, scale) }, Color.FromArgb(140, 230, 223), false);
+        DrawTextLine(hdc, $"{source}   {status}", ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(180, scale), right = textRight, bottom = ScaleValue(198, scale) }, Color.FromArgb(255, 193, 125), false);
     }
 
     private static void DrawPanels(IntPtr hdc, RECT clientRect, AppState state)
@@ -396,7 +344,7 @@ internal static class NativeApp
         var scale = GetLayoutScale(clientRect);
         var outerMargin = ScaleValue(40, scale);
         var panelGap = ScaleValue(28, scale);
-        var top = GetPanelsTop(clientRect, panels.Length, scale);
+        var top = GetPanelsTop(scale);
         var bottomMargin = ScaleValue(40, scale);
         var minPanelWidth = ScaleValue(120, scale);
 
@@ -527,29 +475,33 @@ internal static class NativeApp
 
     private static int ScaleValue(int baseValue, float scale) => Math.Max(1, (int)MathF.Round(baseValue * scale));
 
-    private static int GetDiagnosticsTop(RECT clientRect, float scale)
+    private static int GetPanelsTop(float scale) => ScaleValue(220, scale);
+
+    private static string ShortLabel(string? value)
     {
-        var headerTop = ScaleValue(20, scale);
-        var headerHeight = ScaleValue(194, scale);
-        return headerTop + headerHeight + ScaleValue(20, scale);
+        if (string.IsNullOrWhiteSpace(value) || value == "未解析")
+        {
+            return "未解析";
+        }
+
+        if (value.StartsWith("显示设置默认 profile 已加载", StringComparison.Ordinal) ||
+            value.StartsWith("WCS 设备默认 profile 已加载", StringComparison.Ordinal) ||
+            value.StartsWith("窗口 DC profile 已加载", StringComparison.Ordinal))
+        {
+            return value;
+        }
+
+        return Path.GetFileName(value.Trim());
     }
 
-    private static int GetDiagnosticsBottom(RECT clientRect, int cardCount, float scale)
+    private static string ShortStatus(AppState state)
     {
-        var outerMargin = ScaleValue(40, scale);
-        var top = GetDiagnosticsTop(clientRect, scale);
-        var gap = ScaleValue(18, scale);
-        var minCardWidth = ScaleValue(220, scale);
-        var cardHeight = ScaleValue(136, scale);
-        var availableWidth = Math.Max(1, clientRect.right - clientRect.left - outerMargin * 2);
-        var columns = Math.Clamp(Math.Min(cardCount, Math.Max(1, (availableWidth + gap) / (minCardWidth + gap))), 1, cardCount);
-        var rows = (int)Math.Ceiling(cardCount / (double)columns);
-        return top + rows * cardHeight + (rows - 1) * gap;
-    }
+        if (!string.IsNullOrWhiteSpace(state.CurrentDisplayModeLabel) && state.CurrentDisplayModeLabel != "等待初始化")
+        {
+            return state.CurrentDisplayModeLabel;
+        }
 
-    private static int GetPanelsTop(RECT clientRect, int cardCount, float scale)
-    {
-        return GetDiagnosticsBottom(clientRect, cardCount, scale) + ScaleValue(42, scale);
+        return state.CurrentPipelineStatus;
     }
 
     private static float GetInitialWindowScale()
