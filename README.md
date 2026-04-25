@@ -1,4 +1,4 @@
-# ColorClampProbe
+# DisplayColorProbe
 
 Windows 原生色域缩限观察工具。
 
@@ -7,7 +7,7 @@ Windows 原生色域缩限观察工具。
 ## 目录内容
 
 - `Program.cs`: 主程序
-- `ColorClampProbe.csproj`: 项目文件
+- `DisplayColorProbe.csproj`: 项目文件
 - `Makefile`: 常用构建命令
 - `WINDOWS_APP_README.md`: 详细说明
 

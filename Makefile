@@ -1,4 +1,4 @@
-PROJECT := ColorClampProbe.csproj
+PROJECT := DisplayColorProbe.csproj
 RUNTIME := win-x64
 CONFIG := Release
 PUBLISH_DIR := bin/$(CONFIG)/net8.0-windows/$(RUNTIME)/publish

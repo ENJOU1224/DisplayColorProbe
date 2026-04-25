@@ -5,7 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace ColorClampProbe;
+namespace DisplayColorProbe;
 
 internal static class Program
 {
@@ -39,7 +39,7 @@ internal static class NativeApp
             ThrowLastWin32Error("GetModuleHandle failed");
         }
 
-        var className = "ColorClampProbeWindowClass";
+        var className = "DisplayColorProbeWindowClass";
 
         var wc = new WNDCLASSEXW
         {
@@ -65,7 +65,7 @@ internal static class NativeApp
             var hwnd = CreateWindowEx(
                 0,
                 className,
-                "ColorClampProbe",
+                "DisplayColorProbe",
                 WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                 CW_USEDEFAULT,
                 CW_USEDEFAULT,
@@ -308,17 +308,6 @@ internal static class NativeApp
         using var panelBrush = new BrushScope(CreateSolidBrush(ToColorRef(Color.FromArgb(17, 27, 33))));
         RoundRectFill(hdc, headerRect, ScaleValue(24, scale), panelBrush.Handle);
 
-        var badgeRect = new RECT
-        {
-            left = headerRect.left + ScaleValue(22, scale),
-            top = headerRect.top + ScaleValue(20, scale),
-            right = headerRect.left + ScaleValue(158, scale),
-            bottom = headerRect.top + ScaleValue(50, scale)
-        };
-        using var badgeBrush = new BrushScope(CreateSolidBrush(ToColorRef(Color.FromArgb(196, 160, 103))));
-        RoundRectFill(hdc, badgeRect, ScaleValue(14, scale), badgeBrush.Handle);
-
-        var badgeText = state.Mode == ViewMode.WideGamut ? "Wide View" : "sRGB Ref";
         var title = state.Mode == ViewMode.WideGamut
             ? "Display-P3 缩限观察"
             : "sRGB 参考观察";
@@ -330,12 +319,11 @@ internal static class NativeApp
 
         var textLeft = ScaleValue(36, scale);
         var textRight = Math.Max(clientRect.left + ScaleValue(120, scale), clientRect.right - ScaleValue(40, scale));
-        DrawTextLine(hdc, badgeText, ScaleValue(14, scale), new RECT { left = badgeRect.left + ScaleValue(12, scale), top = badgeRect.top + ScaleValue(4, scale), right = badgeRect.right - ScaleValue(10, scale), bottom = badgeRect.bottom - ScaleValue(4, scale) }, Color.FromArgb(16, 20, 23), true);
-        DrawTextLine(hdc, title, ScaleValue(34, scale), new RECT { left = textLeft, top = ScaleValue(60, scale), right = textRight, bottom = ScaleValue(94, scale) }, Color.FromArgb(237, 245, 243), true);
-        DrawTextLine(hdc, description, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(104, scale), right = textRight, bottom = ScaleValue(126, scale) }, Color.FromArgb(156, 181, 179), false);
-        DrawTextLine(hdc, hint, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(132, scale), right = textRight, bottom = ScaleValue(150, scale) }, Color.FromArgb(255, 215, 102), false);
-        DrawTextLine(hdc, profile, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(156, scale), right = textRight, bottom = ScaleValue(174, scale) }, Color.FromArgb(140, 230, 223), false);
-        DrawTextLine(hdc, $"{source}   {status}", ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(180, scale), right = textRight, bottom = ScaleValue(198, scale) }, Color.FromArgb(255, 193, 125), false);
+        DrawTextLine(hdc, title, ScaleValue(34, scale), new RECT { left = textLeft, top = ScaleValue(34, scale), right = textRight, bottom = ScaleValue(68, scale) }, Color.FromArgb(237, 245, 243), true);
+        DrawTextLine(hdc, description, ScaleValue(17, scale), new RECT { left = textLeft, top = ScaleValue(82, scale), right = textRight, bottom = ScaleValue(104, scale) }, Color.FromArgb(156, 181, 179), false);
+        DrawTextLine(hdc, hint, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(110, scale), right = textRight, bottom = ScaleValue(128, scale) }, Color.FromArgb(255, 215, 102), false);
+        DrawTextLine(hdc, profile, ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(138, scale), right = textRight, bottom = ScaleValue(156, scale) }, Color.FromArgb(140, 230, 223), false);
+        DrawTextLine(hdc, $"{source}   {status}", ScaleValue(16, scale), new RECT { left = textLeft, top = ScaleValue(162, scale), right = textRight, bottom = ScaleValue(180, scale) }, Color.FromArgb(255, 193, 125), false);
     }
 
     private static void DrawPanels(IntPtr hdc, RECT clientRect, AppState state)

@@ -1,4 +1,4 @@
-# ColorClampProbe
+# DisplayColorProbe
 
 这是一个 Windows 原生小程序，用来把测试链路收敛到：
 
@@ -16,7 +16,7 @@
 ## 文件
 
 - `Makefile`
-- `ColorClampProbe.csproj`
+- `DisplayColorProbe.csproj`
 - `Program.cs`
 
 ## 严格版现在怎么工作

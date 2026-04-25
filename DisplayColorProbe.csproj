@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AssemblyName>ColorClampProbe</AssemblyName>
-    <RootNamespace>ColorClampProbe</RootNamespace>
+    <AssemblyName>DisplayColorProbe</AssemblyName>
+    <RootNamespace>DisplayColorProbe</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
